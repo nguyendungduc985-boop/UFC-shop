@@ -97,3 +97,18 @@ CSRF_TRUSTED_ORIGINS = [
     'https://*.vercel.app',
     'https://*.pythonanywhere.com',
 ]
+
+
+import os, shutil
+SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.vercel.app',
+    'https://*.pythonanywhere.com',
+]
+
+if os.environ.get('VERCEL'):
+    tmp_db = '/tmp/db.sqlite3'
+    src_db = BASE_DIR / 'db.sqlite3'
+    if not os.path.exists(tmp_db) and os.path.exists(src_db):
+        shutil.copy2(src_db, tmp_db)
+    DATABASES['default']['NAME'] = tmp_db
