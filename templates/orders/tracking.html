@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% load currency_filters %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 980px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <a href="{% url 'orders:order_history' %}" class="text-decoration-none text-muted small">
+        ← Quay lại danh sách đơn hàng
+      </a>
+      <h4 class="fw-bold mt-1 mb-0">
+        Theo Dõi Đơn Hàng <span style="color:#ee4d2d;">#{{ order.order_code }}</span>
+      </h4>
+    </div>
+    <div>
+      <span class="badge px-3 py-2 fs-6 {% if order.status == 'cancelled' %}bg-danger{% elif order.status == 'completed' %}bg-success{% elif order.status == 'shipping' %}bg-primary{% elif order.status == 'confirmed' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+        {{ order.get_status_display }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Thanh tiến trình 4 bước giống Shopee -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-bold text-uppercase small text-muted">Trạng thái vận chuyển</span>
+        <span class="small text-muted">Tự động cập nhật khi Admin xử lý đơn</span>
+      </div>
+
+      {% if order.status == 'cancelled' %}
+        <div class="alert alert-danger mb-0">
+          <strong>Đơn hàng đã bị hủy.</strong> Toàn bộ số lượng sản phẩm đã được tự động hoàn trả về kho hàng UFC Shop.
+        </div>
+      {% else %}
+        <div class="row text-center g-3 mb-4">
+          {% for step in status_steps %}
+          <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 h-100 border {% if step.done %}border-success bg-success bg-opacity-10{% else %}border-light bg-light{% endif %}">
+              <div class="mx-auto mb-2 d-flex align-items-center justify-content-center rounded-circle fw-bold"
+                   style="width:40px;height:40px;{% if step.done %}background:#198754;color:#fff;{% else %}background:#dee2e6;color:#6c757d;{% endif %}">
+                {{ forloop.counter }}
+              </div>
+              <div class="fw-bold small {% if step.done %}text-success{% else %}text-muted{% endif %}">
+                {{ step.title }}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Chi tiết hành trình hàng hóa đi đâu -->
+        <h6 class="fw-bold mb-3">Nhật Ký Hành Trình Kiện Hàng</h6>
+        <div class="ps-3 border-start border-2 border-danger">
+          {% for step in status_steps reversed %}
+            {% if step.done %}
+            <div class="mb-3 position-relative">
+              <div class="fw-bold text-dark">{{ step.title }}</div>
+              <div class="small text-muted">{{ step.desc }}</div>
+              <div class="small fw-semibold" style="color:#ee4d2d;">Vị trí: {{ step.location }}</div>
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Thông tin nhận hàng & Sản phẩm -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body p-4">
+          <h6 class="fw-bold mb-3">Địa Chỉ Nhận Hàng & Chi Tiết Kiện Hàng</h6>
+          <p class="mb-1"><strong>Người nhận:</strong> {{ order.full_name }} ({{ order.phone }})</p>
+          <p class="mb-3"><strong>Địa chỉ giao:</strong> {{ order.address }}</p>
+          <hr>
+          {% for item in items %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <div class="fw-semibold">{{ item.product_name }}</div>
+              <div class="small text-muted">Phân loại: {{ item.variant_label|default:"Tiêu chuẩn" }} × {{ item.quantity }}</div>
+            </div>
+            <div class="fw-bold" style="color:#ee4d2d;">{{ item.price|vnd }}</div>
+          </div>
+          {% endfor %}
+          <div class="d-flex justify-content-between align-items-center pt-3">
+            <span class="fw-bold">Tổng thanh toán ({{ order.get_payment_method_display }}):</span>
+            <span class="fs-5 fw-bold" style="color:#ee4d2d;">{{ order.total_amount|vnd }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cột Mã QR Thanh Toán VietQR -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm h-100 text-center">
+        <div class="card-body p-4">
+          <h6 class="fw-bold mb-2">Mã Thanh Toán Chuyển Khoản VietQR</h6>
+          {% if order.payment_method == 'VIETQR' or order.payment_method == 'vietqr' %}
+            <p class="small text-muted mb-3">
+              Quét mã bằng ứng dụng Ngân hàng (tự động điền sẵn số tiền & nội dung <strong>{{ order.order_code }}</strong>)
+            </p>
+            <img src="{{ vietqr_url }}" alt="Mã VietQR thanh toán đơn {{ order.order_code }}"
+                 class="img-fluid rounded border p-2 mb-3" style="max-height: 260px;">
+            <div class="small bg-light p-2 rounded text-start">
+              <div><strong>Ngân hàng:</strong> MB Bank (Quân Đội)</div>
+              <div><strong>Số tiền:</strong> <span class="text-danger fw-bold">{{ order.total_amount|vnd }}</span></div>
+              <div><strong>Nội dung CK:</strong> <code>THANH TOAN {{ order.order_code }}</code></div>
+            </div>
+          {% else %}
+            <div class="py-4">
+              <div class="badge bg-secondary mb-2">Thanh toán khi nhận hàng (COD)</div>
+              <p class="small text-muted mb-3">
+                Bạn đã chọn thanh toán tiền mặt khi shipper giao hàng. Nếu muốn chuyển khoản trước qua VietQR, có thể quét mã bên dưới:
+              </p>
+              <img src="{{ vietqr_url }}" alt="Mã VietQR dự phòng"
+                   class="img-fluid rounded border p-2" style="max-height: 210px;">
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

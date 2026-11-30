@@ -1,3 +1,4 @@
+from urllib.parse import quote
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -81,3 +82,56 @@ def checkout(request):
 def my_orders(request):
     orders = Order.objects.filter(user=request.user).prefetch_related('items__product')
     return render(request, 'orders/my_orders.html', {'orders': orders})
+
+
+@login_required
+def order_tracking_view(request, order_code):
+    order = get_object_or_404(Order, order_code=order_code, user=request.user)
+    items = order.items.all()
+
+    status_steps = [
+        {
+            'key': 'pending',
+            'title': 'Đơn hàng đã đặt',
+            'desc': 'Hệ thống đã tiếp nhận đơn hàng và giữ tồn kho cho bạn.',
+            'location': 'Hệ thống UFC Shop Online',
+            'done': order.status in ['pending', 'confirmed', 'shipping', 'completed'],
+        },
+        {
+            'key': 'confirmed',
+            'title': 'Shop đang chuẩn bị hàng',
+            'desc': 'Nhân viên kho UFC Shop đã xác nhận, đóng gói dụng cụ và bàn giao đơn vị vận chuyển.',
+            'location': 'Kho tổng UFC Shop — Đà Nẵng',
+            'done': order.status in ['confirmed', 'shipping', 'completed'],
+        },
+        {
+            'key': 'shipping',
+            'title': 'Đang giao hàng',
+            'desc': 'Bưu tá đang trên đường giao kiện hàng tới địa chỉ của bạn. Vui lòng chú ý điện thoại.',
+            'location': f'Đang trung chuyển tới: {order.address}',
+            'done': order.status in ['shipping', 'completed'],
+        },
+        {
+            'key': 'completed',
+            'title': 'Giao hàng thành công',
+            'desc': 'Kiện hàng đã được giao thành công tới người nhận.',
+            'location': order.address,
+            'done': order.status == 'completed',
+        },
+    ]
+
+    # Tạo link ảnh VietQR động chứa chính xác số tiền và mã đơn hàng
+    amount = int(order.total_amount)
+    add_info = quote(f"THANH TOAN {order.order_code}")
+    account_name = quote("NGUYEN DUC DUNG")
+    vietqr_url = (
+        f"https://img.vietqr.io/image/MB-0905123456-compact2.png"
+        f"?amount={amount}&addInfo={add_info}&accountName={account_name}"
+    )
+
+    return render(request, 'orders/tracking.html', {
+        'order': order,
+        'items': items,
+        'status_steps': status_steps,
+        'vietqr_url': vietqr_url,
+    })
