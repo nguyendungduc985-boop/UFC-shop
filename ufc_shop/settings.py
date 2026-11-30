@@ -90,3 +90,10 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Fix Login Session & CSRF on Vercel and PythonAnywhere
+SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.vercel.app',
+    'https://*.pythonanywhere.com',
+]
