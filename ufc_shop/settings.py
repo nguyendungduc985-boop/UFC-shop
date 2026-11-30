@@ -112,3 +112,17 @@ if os.environ.get('VERCEL'):
     if not os.path.exists(tmp_db) and os.path.exists(src_db):
         shutil.copy2(src_db, tmp_db)
     DATABASES['default']['NAME'] = tmp_db
+
+
+# Fix CSRF & HTTPS Proxy on Vercel
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CSRF_TRUSTED_ORIGINS = [
+    'https://ufc-shop.vercel.app',
+    'https://*.vercel.app',
+    'https://dung116542.pythonanywhere.com',
+    'https://*.pythonanywhere.com',
+]
+CSRF_COOKIE_SECURE = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = 'Lax'
