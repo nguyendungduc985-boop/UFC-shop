@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mx-auto max-w-md px-4 py-12">
+  <div class="bg-white rounded-md shadow-md p-6">
+    <h1 class="text-xl font-bold text-[#ee4d2d] mb-4">Đăng Nhập UFC Shop</h1>
+    <p class="text-xs text-gray-500 mb-4">Tài khoản quản trị mẫu: <strong>admin</strong> / <strong>admin123</strong></p>
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="w-full py-2.5 bg-[#ee4d2d] text-white font-bold rounded">Đăng Nhập</button>
+    </form>
+    <p class="text-xs text-center mt-4">Chưa có tài khoản? <a href="{% url 'store:register' %}" class="text-[#ee4d2d] font-bold">Đăng ký ngay</a></p>
+  </div>
+</div>
+{% endblock %}

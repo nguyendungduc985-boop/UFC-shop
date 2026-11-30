@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% load currency_filters %}
+
+{% block content %}
+<div class="container mx-auto max-w-[1200px] px-4 py-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-800">⚙️ Bảng Quản Trị UFC Shop (/admin)</h1>
+      <p class="text-xs text-gray-500">Quản lý kho dụng cụ võ thuật, đơn hàng và thống kê doanh thu</p>
+    </div>
+    <a href="{% url 'store:home' %}" class="px-4 py-2 bg-white border rounded text-xs font-semibold hover:border-[#ee4d2d] hover:text-[#ee4d2d]">
+      ← Quay lại Trang Bán Hàng
+    </a>
+  </div>
+
+  <!-- 4 THẺ TỔNG QUAN (TIỀN ĐÃ CÓ DẤU CHẤM) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white p-5 rounded-md shadow-sm border-l-4 border-[#ee4d2d]">
+      <div class="text-xs text-gray-500 mb-1">Tổng Doanh Thu</div>
+      <div class="text-2xl font-extrabold text-[#ee4d2d]">{{ total_revenue|vnd }}</div>
+    </div>
+    <div class="bg-white p-5 rounded-md shadow-sm border-l-4 border-blue-500">
+      <div class="text-xs text-gray-500 mb-1">Tổng Đơn Hàng</div>
+      <div class="text-2xl font-extrabold text-gray-800">{{ total_orders }}</div>
+    </div>
+    <div class="bg-white p-5 rounded-md shadow-sm border-l-4 border-emerald-500">
+      <div class="text-xs text-gray-500 mb-1">Sản Phẩm Đang Bán</div>
+      <div class="text-2xl font-extrabold text-gray-800">{{ total_products }}</div>
+    </div>
+    <div class="bg-white p-5 rounded-md shadow-sm border-l-4 border-amber-500">
+      <div class="text-xs text-gray-500 mb-1">Sắp Hết Hàng (≤ 15)</div>
+      <div class="text-2xl font-extrabold text-amber-600">{{ low_stock_count }}</div>
+    </div>
+  </div>
+
+  <!-- BIỂU ĐỒ & BẢNG DOANH THU (NÚT THEO THÁNG ĐỔI MÀU CAM CHUẨN) -->
+  <div class="bg-white rounded-md shadow-sm p-6 mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <h2 class="text-lg font-bold text-gray-800">📊 Thống Kê Doanh Thu</h2>
+
+      <!-- Nút bấm Ngày / Tháng / Năm đồng bộ màu cam #ee4d2d -->
+      <div class="inline-flex rounded-md bg-gray-100 p-1 gap-1">
+        <a href="?period=day"
+           class="px-4 py-1.5 text-xs font-bold rounded transition {% if period == 'day' %}bg-[#ee4d2d] text-white shadow{% else %}text-gray-700 hover:text-[#ee4d2d]{% endif %}">
+          Theo Ngày
+        </a>
+        <a href="?period=month"
+           class="px-4 py-1.5 text-xs font-bold rounded transition {% if period == 'month' %}bg-[#ee4d2d] text-white shadow{% else %}text-gray-700 hover:text-[#ee4d2d]{% endif %}">
+          Theo Tháng
+        </a>
+        <a href="?period=year"
+           class="px-4 py-1.5 text-xs font-bold rounded transition {% if period == 'year' %}bg-[#ee4d2d] text-white shadow{% else %}text-gray-700 hover:text-[#ee4d2d]{% endif %}">
+          Theo Năm
+        </a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+      <div class="lg:col-span-8 border rounded-md p-4">
+        <h3 class="text-xs font-bold text-gray-600 uppercase mb-3">Biểu đồ cột doanh thu</h3>
+        <canvas id="revenueBarChart" height="120"></canvas>
+      </div>
+      <div class="lg:col-span-4 border rounded-md p-4">
+        <h3 class="text-xs font-bold text-gray-600 uppercase mb-3">Tỷ trọng theo danh mục</h3>
+        <canvas id="categoryPieChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- Bảng chi tiết doanh thu có dấu chấm -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left border-collapse">
+        <thead>
+          <tr class="bg-gray-100 text-gray-700 text-xs uppercase">
+            <th class="p-3 border">Mốc Thời Gian</th>
+            <th class="p-3 border">Số Đơn Hàng</th>
+            <th class="p-3 border">Doanh Thu</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in revenue_rows %}
+          <tr class="hover:bg-orange-50/40">
+            <td class="p-3 border font-medium">{{ row.label }}</td>
+            <td class="p-3 border">{{ row.orders }} đơn</td>
+            <td class="p-3 border font-bold text-[#ee4d2d]">{{ row.revenue|vnd }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="p-4 text-center text-gray-500">Chưa có dữ liệu doanh thu.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- THÊM SẢN PHẨM MỚI & NHẬP THÊM KHO -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+    <!-- Form thêm sản phẩm mới -->
+    <div class="lg:col-span-5 bg-white rounded-md shadow-sm p-6">
+      <h2 class="text-base font-bold text-[#ee4d2d] mb-4">➕ Thêm Sản Phẩm Mới</h2>
+      <form method="post" action="{% url 'custom_admin_add_product' %}" enctype="multipart/form-data" class="space-y-3 text-xs">
+        {% csrf_token %}
+        <div>
+          <label class="block font-semibold mb-1">Tên dụng cụ võ thuật</label>
+          <input type="text" name="name" required class="w-full border rounded px-3 py-2">
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Danh mục</label>
+          <select name="category_id" class="w-full border rounded px-3 py-2">
+            {% for c in categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Giá bán (VNĐ)</label>
+            <input type="number" name="price" required placeholder="850000" class="w-full border rounded px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Giá gốc (VNĐ)</label>
+            <input type="number" name="original_price" placeholder="1050000" class="w-full border rounded px-3 py-2">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="block font-semibold mb-1">Số lượng nhập kho</label>
+            <input type="number" name="stock" value="30" required class="w-full border rounded px-3 py-2">
+          </div>
+          <label class="flex items-center gap-2 pt-4 font-semibold">
+            <input type="checkbox" name="is_flash_sale"> Đưa lên Flash Sale
+          </label>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Link ảnh sản phẩm (URL)</label>
+          <input type="url" name="image_url" placeholder="https://..." class="w-full border rounded px-3 py-2">
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Hoặc tải ảnh từ máy</label>
+          <input type="file" name="image" accept="image/*" class="w-full border rounded px-2 py-1.5">
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Mô tả chi tiết</label>
+          <textarea name="description" rows="2" class="w-full border rounded p-2"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-[#ee4d2d] text-white font-bold rounded hover:bg-[#d73211]">
+          Lưu & Đăng Sản Phẩm
+        </button>
+      </form>
+    </div>
+
+    <!-- Bảng quản lý tồn kho & nhập thêm hàng -->
+    <div class="lg:col-span-7 bg-white rounded-md shadow-sm p-6">
+      <h2 class="text-base font-bold text-gray-800 mb-4">📦 Quản Lý Tồn Kho & Nhập Hàng</h2>
+      <div class="overflow-y-auto max-h-[520px]">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-gray-100 sticky top-0">
+            <tr>
+              <th class="p-2.5 border">Sản phẩm</th>
+              <th class="p-2.5 border">Giá bán</th>
+              <th class="p-2.5 border">Tồn kho</th>
+              <th class="p-2.5 border">Nhập thêm</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+            <tr>
+              <td class="p-2.5 border font-medium">{{ p.name }}</td>
+              <td class="p-2.5 border font-bold text-[#ee4d2d] whitespace-nowrap">{{ p.price|vnd }}</td>
+              <td class="p-2.5 border font-bold {% if p.stock <= 15 %}text-red-600{% else %}text-emerald-600{% endif %}">
+                {{ p.stock }}
+              </td>
+              <td class="p-2.5 border">
+                <form method="post" action="{% url 'custom_admin_restock' p.id %}" class="flex gap-1">
+                  {% csrf_token %}
+                  <input type="number" name="add_stock" value="10" min="1" class="w-14 border rounded px-1.5 py-1 text-center">
+                  <button type="submit" class="px-2 py-1 bg-[#ee4d2d] text-white rounded font-semibold">+Nhập</button>
+                </form>
+                                <form method="POST" action="{% url 'admin_delete_product' p.id %}" style="display:inline-block; margin-left:6px;" onsubmit="return confirm('Xóa sản phẩm {{ p.name|escapejs }} khỏi kệ?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:600;">
+                                        Xóa
+                                    </button>
+                                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUẢN LÝ ĐƠN HÀNG (TIỀN CÓ DẤU CHẤM) -->
+  <div class="bg-white rounded-md shadow-sm p-6">
+    <h2 class="text-base font-bold text-gray-800 mb-4">🚚 Quản Lý Đơn Hàng Khách Đặt</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs text-left border-collapse">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="p-2.5 border">Mã Đơn</th>
+            <th class="p-2.5 border">Khách Hàng</th>
+            <th class="p-2.5 border">Địa Chỉ</th>
+            <th class="p-2.5 border">Tổng Tiền</th>
+            <th class="p-2.5 border">Trạng Thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          <tr>
+            <td class="p-2.5 border font-bold">#{{ o.id }}</td>
+            <td class="p-2.5 border">{{ o.full_name }} ({{ o.phone }})</td>
+            <td class="p-2.5 border">{{ o.address }}</td>
+            <td class="p-2.5 border font-bold text-[#ee4d2d] whitespace-nowrap">{{ o.total_amount|vnd }}</td>
+            <td class="p-2.5 border">
+              <form method="post" action="{% url 'custom_admin_order_status' o.id %}" class="flex gap-1">
+                {% csrf_token %}
+                <select name="status" class="border rounded px-2 py-1">
+                  {% for val, label in o.STATUS_CHOICES %}
+                  <option value="{{ val }}" {% if o.status == val %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="px-2.5 py-1 bg-gray-800 text-white rounded">Lưu</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const barLabels = {{ chart_labels_json|safe }};
+  const barValues = {{ chart_values_json|safe }};
+  const pieLabels = {{ pie_labels_json|safe }};
+  const pieValues = {{ pie_values_json|safe }};
+
+  new Chart(document.getElementById('revenueBarChart'), {
+    type: 'bar',
+    data: {
+      labels: barLabels,
+      datasets: [{
+        label: 'Doanh thu (VNĐ)',
+        data: barValues,
+        backgroundColor: '#ee4d2d',
+        borderRadius: 4
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          ticks: {
+            callback: (val) => Number(val).toLocaleString('vi-VN') + 'đ'
+          }
+        }
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ' Doanh thu: ' + Number(ctx.raw).toLocaleString('vi-VN') + 'đ'
+          }
+        }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('categoryPieChart'), {
+    type: 'pie',
+    data: {
+      labels: pieLabels,
+      datasets: [{
+        data: pieValues,
+        backgroundColor: ['#ee4d2d', '#ff9f43', '#2e86de', '#10ac84', '#5f27cd', '#576574']
+      }]
+    },
+    options: {
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ' ' + ctx.label + ': ' + Number(ctx.raw).toLocaleString('vi-VN') + 'đ'
+          }
+        }
+      }
+    }
+  });
+</script>
+{% endblock %}

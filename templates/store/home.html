@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% load currency_filters %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6 max-w-[1200px]">
+
+  <!-- DANH MỤC VÕ THUẬT -->
+  <div class="bg-white rounded-md shadow-sm p-5 mb-5">
+    <h2 class="text-[#ee4d2d] font-bold text-base uppercase mb-4">DANH MỤC VÕ THUẬT</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
+      <a href="{% url 'store:home' %}"
+         class="border rounded-md p-3 text-center transition hover:border-[#ee4d2d] {% if not selected_category %}border-[#ee4d2d] text-[#ee4d2d] font-semibold{% else %}border-gray-200 text-gray-700{% endif %}">
+        <div class="text-2xl mb-1">🏆</div>
+        <div class="text-xs">Tất cả dụng cụ</div>
+      </a>
+      {% for cat in categories %}
+      <a href="?category={{ cat.slug }}"
+         class="border rounded-md p-3 text-center transition hover:border-[#ee4d2d] {% if selected_category == cat.slug %}border-[#ee4d2d] text-[#ee4d2d] font-semibold{% else %}border-gray-200 text-gray-700{% endif %}">
+        <div class="text-2xl mb-1">{{ cat.icon }}</div>
+        <div class="text-xs">{{ cat.name }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- FLASH SALE HÔM NAY + ĐỒNG HỒ ĐẾM NGƯỢC -->
+  {% if flash_sales %}
+  <div class="bg-white rounded-md shadow-sm border-t-4 border-[#ee4d2d] p-5 mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-[#ee4d2d] font-extrabold text-lg flex items-center gap-1">
+          ⚡ FLASH SALE HÔM NAY
+        </span>
+        <div id="flash-countdown" class="flex items-center gap-1.5 text-xs font-bold">
+          <span class="text-gray-500 font-normal mr-1">Kết thúc sau:</span>
+          <span id="cd-days" class="bg-black text-white px-2 py-1 rounded">01</span>
+          <span class="text-black font-bold">Ngày</span>
+          <span id="cd-hours" class="bg-black text-white px-2 py-1 rounded">08</span>
+          <span class="text-black">:</span>
+          <span id="cd-mins" class="bg-black text-white px-2 py-1 rounded">45</span>
+          <span class="text-black">:</span>
+          <span id="cd-secs" class="bg-[#ee4d2d] text-white px-2 py-1 rounded">00</span>
+        </div>
+      </div>
+      <span class="text-xs text-gray-500">Giá sốc số lượng có hạn</span>
+    </div>
+
+    <!-- Đúng 10 sản phẩm chia 2 hàng x 5 cột khít nhau -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+      {% for item in flash_sales %}
+      <a href="{% url 'store:product_detail' item.slug %}"
+         class="group border border-gray-200 rounded-md overflow-hidden hover:border-[#ee4d2d] hover:shadow-md transition bg-white flex flex-col">
+        <div class="relative aspect-square bg-gray-100 overflow-hidden">
+          <img src="{{ item.display_image }}" alt="{{ item.name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+          <span class="absolute top-2 left-2 bg-[#d0011b] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">Mall</span>
+          {% if item.discount_percent %}
+          <span class="absolute top-2 right-2 bg-[#ffd839] text-[#ee4d2d] text-[11px] font-extrabold px-1.5 py-0.5 rounded">-{{ item.discount_percent }}%</span>
+          {% endif %}
+        </div>
+        <div class="p-3 flex-1 flex flex-col justify-between">
+          <h3 class="text-xs font-medium text-gray-800 line-clamp-2 mb-2 min-h-[32px]">{{ item.name }}</h3>
+          <div>
+            <div class="flex items-baseline gap-1.5 mb-1">
+              <span class="text-[#ee4d2d] font-bold text-sm">{{ item.price|vnd }}</span>
+              {% if item.original_price %}
+              <span class="text-gray-400 text-[11px] line-through">{{ item.original_price|vnd }}</span>
+              {% endif %}
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-gray-500">
+              <span>⭐ 4,9</span>
+              <span>Đã bán {{ item.sold_count }}</span>
+            </div>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- THANH SẮP XẾP SẢN PHẨM -->
+  <div id="product-list" class="bg-[#ededed] rounded-md px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="text-gray-600 mr-1">Sắp xếp theo:</span>
+      <a href="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if search_query %}q={{ search_query }}&{% endif %}sort=popular#product-list"
+         class="px-3 py-1.5 rounded {% if current_sort == 'popular' %}bg-[#ee4d2d] text-white font-semibold{% else %}bg-white text-gray-700 hover:bg-gray-50{% endif %}">
+        Bán chạy
+      </a>
+      <a href="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if search_query %}q={{ search_query }}&{% endif %}sort=newest#product-list"
+         class="px-3 py-1.5 rounded {% if current_sort == 'newest' %}bg-[#ee4d2d] text-white font-semibold{% else %}bg-white text-gray-700 hover:bg-gray-50{% endif %}">
+        Mới nhất
+      </a>
+      <a href="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if search_query %}q={{ search_query }}&{% endif %}sort=price_asc#product-list"
+         class="px-3 py-1.5 rounded {% if current_sort == 'price_asc' %}bg-[#ee4d2d] text-white font-semibold{% else %}bg-white text-gray-700 hover:bg-gray-50{% endif %}">
+        Giá: Thấp đến Cao
+      </a>
+      <a href="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if search_query %}q={{ search_query }}&{% endif %}sort=price_desc#product-list"
+         class="px-3 py-1.5 rounded {% if current_sort == 'price_desc' %}bg-[#ee4d2d] text-white font-semibold{% else %}bg-white text-gray-700 hover:bg-gray-50{% endif %}">
+        Giá: Cao đến Thấp
+      </a>
+    </div>
+    <div class="text-xs text-gray-600">
+      Trang <span class="text-[#ee4d2d] font-bold">{{ page_obj.number }}</span>/{{ page_obj.paginator.num_pages }}
+    </div>
+  </div>
+
+  <!-- LƯỚI TẤT CẢ SẢN PHẨM (15 MÓN / TRANG = 3 HÀNG x 5 CỘT) -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-8">
+    {% for product in page_obj %}
+    <a href="{% url 'store:product_detail' product.slug %}"
+       class="group border border-gray-200 rounded-md overflow-hidden hover:border-[#ee4d2d] hover:shadow-md transition bg-white flex flex-col">
+      <div class="relative aspect-square bg-gray-100 overflow-hidden">
+        <img src="{{ product.display_image }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+        <span class="absolute top-2 left-2 bg-[#ee4d2d] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+          {{ product.badge|default:"UFC Official" }}
+        </span>
+        {% if product.discount_percent %}
+        <span class="absolute top-2 right-2 bg-[#ffd839] text-[#ee4d2d] text-[11px] font-extrabold px-1.5 py-0.5 rounded">
+          -{{ product.discount_percent }}%
+        </span>
+        {% endif %}
+      </div>
+      <div class="p-3 flex-1 flex flex-col justify-between">
+        <h3 class="text-xs font-medium text-gray-800 line-clamp-2 mb-2 min-h-[32px]">{{ product.name }}</h3>
+        <div>
+          <div class="flex items-baseline gap-1.5 mb-1">
+            <span class="text-[#ee4d2d] font-bold text-sm">{{ product.price|vnd }}</span>
+            {% if product.original_price %}
+            <span class="text-gray-400 text-[11px] line-through">{{ product.original_price|vnd }}</span>
+            {% endif %}
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-gray-500">
+            <span>Kho: {{ product.stock }}</span>
+            <span>Đã bán {{ product.sold_count }}</span>
+          </div>
+        </div>
+      </div>
+    </a>
+    {% empty %}
+    <div class="col-span-5 bg-white p-10 text-center text-gray-500 rounded">
+      Không tìm thấy dụng cụ võ thuật phù hợp.
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- CHUYỂN TRANG SỐ 1, 2, 3... KIỂU SHOPEE -->
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="flex justify-center items-center gap-2 my-8">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}#product-list"
+       class="px-3.5 py-2 bg-white border border-gray-300 rounded text-sm text-gray-600 hover:border-[#ee4d2d] hover:text-[#ee4d2d]">
+      ‹
+    </a>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+      {% if page_obj.number == num %}
+      <span class="px-4 py-2 bg-[#ee4d2d] text-white font-bold rounded text-sm shadow-sm">{{ num }}</span>
+      {% else %}
+      <a href="?page={{ num }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}#product-list"
+         class="px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-700 hover:border-[#ee4d2d] hover:text-[#ee4d2d]">
+        {{ num }}
+      </a>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}#product-list"
+       class="px-3.5 py-2 bg-white border border-gray-300 rounded text-sm text-gray-600 hover:border-[#ee4d2d] hover:text-[#ee4d2d]">
+      ›
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'ufc_flash_sale_end';
+  let endTime = localStorage.getItem(STORAGE_KEY);
+  const now = Date.now();
+  if (!endTime || parseInt(endTime, 10) <= now) {
+    endTime = now + ((1 * 24 + 8) * 3600 + 45 * 60) * 1000;
+    localStorage.setItem(STORAGE_KEY, endTime);
+  } else {
+    endTime = parseInt(endTime, 10);
+  }
+
+  function updateCountdown() {
+    const diff = Math.max(0, endTime - Date.now());
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const mins = Math.floor((diff / (1000 * 60)) % 60);
+    const secs = Math.floor((diff / 1000) % 60);
+    const pad = (n) => String(n).padStart(2, '0');
+    if (document.getElementById('cd-days')) {
+      document.getElementById('cd-days').textContent = pad(days);
+      document.getElementById('cd-hours').textContent = pad(hours);
+      document.getElementById('cd-mins').textContent = pad(mins);
+      document.getElementById('cd-secs').textContent = pad(secs);
+    }
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+})();
+</script>
+{% endblock %}

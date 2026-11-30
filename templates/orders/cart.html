@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load currency_filters %}
+
+{% block content %}
+<div class="container mx-auto max-w-[1000px] px-4 py-6">
+  <div class="bg-white rounded-md shadow-sm p-6">
+    <h1 class="text-xl font-bold text-[#ee4d2d] mb-5">🛒 Giỏ Hàng Của Bạn</h1>
+    {% if items %}
+    <div class="divide-y">
+      {% for item in items %}
+      <div class="py-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img src="{{ item.product.display_image }}" class="w-16 h-16 object-cover rounded border">
+          <div>
+            <div class="font-semibold text-sm">{{ item.product.name }}</div>
+            <div class="text-xs text-gray-500">Đơn giá: {{ item.product.price|vnd }} × {{ item.quantity }}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="font-bold text-[#ee4d2d]">{{ item.subtotal|vnd }}</span>
+          <a href="{% url 'orders:remove_cart_item' item.id %}" class="text-xs text-gray-400 hover:text-red-600">Xóa</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="border-t pt-4 mt-4 flex items-center justify-between">
+      <div class="text-base">Tổng thanh toán: <strong class="text-2xl text-[#ee4d2d]">{{ total|vnd }}</strong></div>
+      <a href="{% url 'orders:checkout' %}" class="px-6 py-3 bg-[#ee4d2d] text-white font-bold rounded hover:bg-[#d73211]">
+        Tiến Hành Đặt Hàng
+      </a>
+    </div>
+    {% else %}
+    <p class="text-gray-500 text-sm">Giỏ hàng trống. <a href="{% url 'store:home' %}" class="text-[#ee4d2d] underline">Tiếp tục mua sắm</a></p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

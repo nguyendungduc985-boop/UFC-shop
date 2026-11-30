@@ -1,0 +1,194 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}UFC SHOP OFFICIAL — Chuyên đồ MMA, Boxing, Muay Thái & Gym{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#f5f5f5] text-gray-800 min-h-screen flex flex-col">
+
+  <!-- HEADER KIỂU SHOPEE -->
+  <header class="bg-gradient-to-b from-[#f53d2d] to-[#ff6633] text-white sticky top-0 z-40 shadow">
+    <div class="container mx-auto max-w-[1200px] px-4">
+      <!-- Top bar -->
+      <div class="flex flex-wrap items-center justify-between text-xs py-1.5 border-b border-white/15">
+        <div class="flex items-center gap-3">
+          <span>🥊 UFC SHOP OFFICIAL — Chuyên đồ MMA, Boxing, Muay Thái & Gym</span>
+          <a href="{% url 'custom_admin_dashboard' %}" class="bg-black/25 hover:bg-black/40 px-2 py-0.5 rounded font-semibold">
+            ⚙️ Quản trị /admin
+          </a>
+        </div>
+        <div class="flex items-center gap-3 font-medium">
+          {% if user.is_authenticated %}
+            <a href="{% url 'orders:my_orders' %}" class="hover:underline">Đơn mua của tôi</a>
+            <span>|</span>
+            <span>Xin chào, <strong>{{ user.username }}</strong></span>
+            <span>|</span>
+            <form method="post" action="{% url 'store:logout' %}" class="inline">
+              {% csrf_token %}
+              <button type="submit" class="hover:underline">Đăng xuất</button>
+            </form>
+          {% else %}
+            <a href="{% url 'store:register' %}" class="hover:underline">Đăng ký</a>
+            <span>|</span>
+            <a href="{% url 'store:login' %}" class="hover:underline font-bold">Đăng nhập</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Main Search & Cart bar -->
+      <div class="py-3.5 flex items-center justify-between gap-4">
+        <a href="{% url 'store:home' %}" class="flex items-center gap-2 shrink-0">
+          <span class="bg-black text-white font-black px-2.5 py-1 rounded text-lg tracking-wider">UFC</span>
+          <span class="font-extrabold text-2xl tracking-tight">SHOP</span>
+        </a>
+
+        <form method="get" action="{% url 'store:home' %}" class="flex-1 max-w-3xl bg-white rounded-sm p-1 flex shadow-sm">
+          <input type="text" name="q" value="{{ search_query|default:'' }}"
+                 placeholder="Tìm găng tay MMA, găng Boxing 12oz, quần Muay Thái, bao cát..."
+                 class="flex-1 px-3 py-1.5 text-sm text-gray-800 focus:outline-none">
+          <button type="submit" class="bg-[#fb5533] hover:bg-[#ee4d2d] text-white px-5 py-1.5 rounded-sm text-sm font-semibold">
+            🔍 Tìm
+          </button>
+        </form>
+
+        <a href="{% url 'orders:cart_detail' %}" class="relative p-2 hover:opacity-90 shrink-0">
+          <span class="text-2xl">🛒</span>
+          <span class="absolute -top-0.5 -right-1 bg-white text-[#ee4d2d] text-xs font-extrabold px-1.5 py-0.2 rounded-full border border-[#ee4d2d]">
+            {{ cart_count|default:0 }}
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- THÔNG BÁO HỆ THỐNG -->
+  {% if messages %}
+  <div class="container mx-auto max-w-[1200px] px-4 pt-4 space-y-2">
+    {% for message in messages %}
+    <div class="px-4 py-2.5 rounded text-sm font-medium bg-orange-50 border border-[#ee4d2d] text-[#ee4d2d]">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- FOOTER THÔNG TIN LIÊN HỆ ĐẦY ĐỦ -->
+  <footer class="bg-white border-t-4 border-[#ee4d2d] text-gray-600 text-xs mt-12">
+    <div class="container mx-auto max-w-[1200px] px-4 py-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
+      <div>
+        <h4 class="font-bold text-gray-800 uppercase mb-3">CHĂM SÓC KHÁCH HÀNG</h4>
+        <ul class="space-y-2">
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Trung tâm trợ giúp UFC Shop</a></li>
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Hướng dẫn chọn size găng & giáp</a></li>
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Chính sách đổi trả 7 ngày</a></li>
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Bảo hành đường may & da thật 12 tháng</a></li>
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Vận chuyển hỏa tốc toàn quốc</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="font-bold text-gray-800 uppercase mb-3">VỀ UFC SHOP OFFICIAL</h4>
+        <ul class="space-y-2">
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Giới thiệu hệ thống dụng cụ MMA & Boxing</a></li>
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Cam kết chính hãng Venum, Fairtex, Twins</a></li>
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Hợp tác cung cấp thiết bị phòng Gym</a></li>
+          <li><a href="{% url 'store:home' %}" class="hover:text-[#ee4d2d]">Điều khoản dịch vụ & Bảo mật</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="font-bold text-gray-800 uppercase mb-3">THÔNG TIN LIÊN HỆ</h4>
+        <ul class="space-y-2">
+          <li>📍 <strong>Cửa hàng chính:</strong> 33 Xô Viết Nghệ Tĩnh, Quận Hải Châu, TP. Đà Nẵng</li>
+          <li>📞 <strong>Hotline tư vấn (8:00 - 21:30):</strong> 0905.888.999</li>
+          <li>✉️ <strong>Email:</strong> cskh@ufcshop.vn</li>
+          <li>🕒 <strong>Giờ mở cửa:</strong> Thứ 2 – Chủ nhật (08:00 – 21:30)</li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="font-bold text-gray-800 uppercase mb-3">THANH TOÁN & HỖ TRỢ AI</h4>
+        <div class="flex flex-wrap gap-2 mb-4">
+          <span class="border px-2 py-1 rounded bg-gray-50 font-semibold">COD Nhận hàng</span>
+          <span class="border px-2 py-1 rounded bg-gray-50 font-semibold">Vietcombank</span>
+          <span class="border px-2 py-1 rounded bg-gray-50 font-semibold">MoMo</span>
+          <span class="border px-2 py-1 rounded bg-gray-50 font-semibold">ZaloPay</span>
+        </div>
+        <p class="text-gray-500">Hỏi nhanh size găng & tồn kho qua <strong>Trợ lý UFC AI</strong> góc phải màn hình.</p>
+      </div>
+    </div>
+    <div class="bg-[#f5f5f5] border-t py-4 text-center text-gray-500">
+      © 2026 UFC SHOP OFFICIAL — Chuyên đồ MMA, Boxing, Muay Thái & Gym. Bản quyền thuộc về UFC Shop Việt Nam.
+    </div>
+  </footer>
+
+  <!-- FLOATING CHATBOT TRỢ LÝ UFC AI -->
+  <div class="fixed bottom-5 right-5 z-50">
+    <div id="ufc-chat-box" class="hidden mb-3 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden">
+      <div class="bg-[#ee4d2d] text-white px-4 py-3 flex items-center justify-between">
+        <div class="font-bold text-sm">🤖 Trợ lý UFC AI — Tư vấn & Check kho</div>
+        <button onclick="toggleUfcChat()" class="text-white/90 hover:text-white font-bold">✕</button>
+      </div>
+      <div id="ufc-chat-messages" class="p-3 h-72 overflow-y-auto space-y-2.5 text-xs bg-gray-50">
+        <div class="bg-white border rounded-lg p-2.5 shadow-sm text-gray-700">
+          Chào bạn! Mình là <strong>Trợ lý UFC AI</strong>. Bạn cần tìm găng MMA, găng Boxing, bao cát hay kiểm tra tồn kho?
+        </div>
+      </div>
+      <form onsubmit="sendUfcChat(event)" class="p-2 border-t bg-white flex gap-1.5">
+        <input id="ufc-chat-input" type="text" placeholder="Nhập câu hỏi..." class="flex-1 border rounded px-3 py-1.5 text-xs focus:outline-none focus:border-[#ee4d2d]">
+        <button type="submit" class="bg-[#ee4d2d] text-white px-3 py-1.5 rounded text-xs font-semibold">Gửi</button>
+      </form>
+    </div>
+
+    <button onclick="toggleUfcChat()"
+            class="ml-auto flex items-center gap-2 bg-[#ee4d2d] hover:bg-[#d73211] text-white font-bold text-sm px-4 py-2.5 rounded-full shadow-lg transition">
+      <span>🤖</span>
+      <span>Trợ lý UFC AI</span>
+    </button>
+  </div>
+
+  <script>
+    function toggleUfcChat() {
+      document.getElementById('ufc-chat-box').classList.toggle('hidden');
+    }
+    async function sendUfcChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('ufc-chat-input');
+      const box = document.getElementById('ufc-chat-messages');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+
+      box.innerHTML += `<div class="text-right"><span class="inline-block bg-[#ee4d2d] text-white rounded-lg px-3 py-2">${msg}</span></div>`;
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const res = await fetch('/chat/api/', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({message: msg})
+        });
+        const data = await res.json();
+        let linksHtml = '';
+        if (data.products && data.products.length) {
+          linksHtml = '<div class="mt-2 space-y-1 border-t pt-1.5">' + data.products.map(p =>
+            `<a href="${p.url}" class="block text-[#ee4d2d] font-semibold hover:underline">→ ${p.name} (${p.price})</a>`
+          ).join('') + '</div>';
+        }
+        box.innerHTML += `<div class="bg-white border rounded-lg p-2.5 shadow-sm text-gray-700 whitespace-pre-line">${data.reply}${linksHtml}</div>`;
+      } catch (err) {
+        box.innerHTML += `<div class="bg-red-50 text-red-600 rounded-lg p-2">Không kết nối được trợ lý AI.</div>`;
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+  </script>
+</body>
+</html>

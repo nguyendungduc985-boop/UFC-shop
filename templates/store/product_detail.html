@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load currency_filters %}
+
+{% block content %}
+<div class="container mx-auto max-w-[1200px] px-4 py-6">
+  <!-- CHI TIẾT SẢN PHẨM -->
+  <div class="bg-white rounded-md shadow-sm p-6 grid grid-cols-1 md:grid-cols-12 gap-8 mb-6">
+    <div class="md:col-span-5">
+      <div class="aspect-square rounded-md overflow-hidden border bg-gray-50">
+        <img src="{{ product.display_image }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+      </div>
+    </div>
+
+    <div class="md:col-span-7 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="bg-[#ee4d2d] text-white text-xs font-bold px-2 py-0.5 rounded">{{ product.badge|default:"Mall" }}</span>
+          <h1 class="text-xl font-bold text-gray-800">{{ product.name }}</h1>
+        </div>
+
+        <div class="flex items-center gap-4 text-sm text-gray-600 mb-4">
+          <a href="#reviews-section" class="text-[#ee4d2d] font-bold underline">{{ avg_rating }} ★★★★★</a>
+          <span>|</span>
+          <a href="#reviews-section" class="underline">{{ review_count }} Đánh giá</a>
+          <span>|</span>
+          <span>{{ product.sold_count }} Đã bán</span>
+        </div>
+
+        <div class="bg-[#fafafa] p-4 rounded-md mb-5 flex items-baseline gap-3">
+          {% if product.original_price %}
+          <span class="text-gray-400 line-through text-base">{{ product.original_price|vnd }}</span>
+          {% endif %}
+          <span class="text-[#ee4d2d] font-extrabold text-3xl">{{ product.price|vnd }}</span>
+          {% if product.discount_percent %}
+          <span class="bg-[#ee4d2d] text-white text-xs font-bold px-2 py-0.5 rounded">GIẢM {{ product.discount_percent }}%</span>
+          {% endif %}
+        </div>
+
+        <p class="text-sm text-gray-700 leading-relaxed mb-6">{{ product.description }}</p>
+      </div>
+
+      <form method="post" action="{% url 'orders:add_to_cart' product.id %}" class="space-y-4">
+        {% csrf_token %}
+        <div class="flex items-center gap-4 text-sm">
+          <span class="text-gray-500 w-24">Số lượng:</span>
+          <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}"
+                 class="w-20 border rounded px-3 py-1.5 text-center">
+          <span class="text-gray-500">{{ product.stock }} sản phẩm có sẵn</span>
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="submit" name="action" value="add"
+                  class="px-6 py-3 border border-[#ee4d2d] bg-[#ffeee8] text-[#ee4d2d] font-semibold rounded hover:bg-[#ffe3d9] transition">
+            🛒 Thêm Vào Giỏ Hàng
+          </button>
+          <button type="submit" name="action" value="buy_now"
+                  class="px-8 py-3 bg-[#ee4d2d] text-white font-semibold rounded hover:bg-[#d73211] transition">
+            Mua Ngay
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- KHU VỰC ĐÁNH GIÁ SẢN PHẨM KHI LƯỚT XUỐNG DƯỚI -->
+  <div id="reviews-section" class="bg-white rounded-md shadow-sm p-6 mb-6">
+    <h2 class="text-lg font-bold text-gray-800 uppercase mb-4">ĐÁNH GIÁ SẢN PHẨM</h2>
+
+    <div class="bg-[#fffbf8] border border-[#f9ede5] rounded-md p-5 mb-6 flex flex-wrap items-center gap-8">
+      <div class="text-center">
+        <div class="text-[#ee4d2d] text-3xl font-extrabold">{{ avg_rating }} <span class="text-lg font-normal">trên 5</span></div>
+        <div class="text-[#ee4d2d] text-lg mt-1">★★★★★</div>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="px-4 py-1.5 border border-[#ee4d2d] text-[#ee4d2d] bg-white rounded font-semibold">Tất cả ({{ review_count }})</span>
+        <span class="px-4 py-1.5 border border-gray-200 bg-white rounded">5 Sao</span>
+        <span class="px-4 py-1.5 border border-gray-200 bg-white rounded">4 Sao</span>
+        <span class="px-4 py-1.5 border border-gray-200 bg-white rounded">Có Bình Luận ({{ review_count }})</span>
+      </div>
+    </div>
+
+    <div class="divide-y divide-gray-100 mb-8">
+      {% for rev in reviews %}
+      <div class="py-4 flex gap-3">
+        <div class="w-10 h-10 rounded-full bg-[#ee4d2d]/10 text-[#ee4d2d] font-bold flex items-center justify-center shrink-0">
+          {{ rev.reviewer_name|slice:":1"|upper }}
+        </div>
+        <div class="flex-1">
+          <div class="text-xs font-semibold text-gray-800">{{ rev.reviewer_name }}</div>
+          <div class="text-[#ee4d2d] text-xs my-0.5">
+            {% for i in "12345" %}
+              {% if forloop.counter <= rev.rating %}★{% else %}☆{% endif %}
+            {% endfor %}
+          </div>
+          <div class="text-[11px] text-gray-400 mb-2">{{ rev.created_at|date:"d/m/Y H:i" }} | {{ rev.variant_info }}</div>
+          <p class="text-sm text-gray-700">{{ rev.comment }}</p>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-sm text-gray-500 py-4">Chưa có đánh giá nào cho sản phẩm này.</p>
+      {% endfor %}
+    </div>
+
+    <!-- Form viết đánh giá -->
+    <div class="border-t pt-5">
+      <h3 class="text-sm font-bold text-gray-800 mb-3">Viết đánh giá của bạn</h3>
+      <form method="post" class="space-y-3 max-w-2xl">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="submit_review">
+        <div class="flex flex-wrap gap-4">
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Chọn số sao</label>
+            <select name="rating" class="border rounded px-3 py-1.5 text-sm">
+              <option value="5">★★★★★ (5 sao - Tuyệt vời)</option>
+              <option value="4">★★★★☆ (4 sao - Hài lòng)</option>
+              <option value="3">★★★☆☆ (3 sao - Bình thường)</option>
+              <option value="2">★★☆☆☆ (2 sao - Tạm được)</option>
+              <option value="1">★☆☆☆☆ (1 sao - Kém)</option>
+            </select>
+          </div>
+          <div class="flex-1 min-w-[200px]">
+            <label class="block text-xs text-gray-600 mb-1">Phân loại / Size đã mua</label>
+            <input type="text" name="variant_info" placeholder="Ví dụ: Size 12oz / Màu Đen"
+                   class="w-full border rounded px-3 py-1.5 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-600 mb-1">Nội dung đánh giá</label>
+          <textarea name="comment" rows="3" required placeholder="Chia sẻ cảm nhận thực tế khi tập luyện..."
+                    class="w-full border rounded p-3 text-sm"></textarea>
+        </div>
+        <button type="submit" class="px-5 py-2 bg-[#ee4d2d] text-white text-sm font-semibold rounded hover:bg-[#d73211]">
+          Gửi Đánh Giá
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

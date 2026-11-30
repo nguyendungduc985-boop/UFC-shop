@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load currency_filters %}
+
+{% block content %}
+<div class="container mx-auto max-w-[1000px] px-4 py-6">
+  <div class="bg-white rounded-md shadow-sm p-6">
+    <h1 class="text-xl font-bold text-[#ee4d2d] mb-5">📋 Đơn Hàng Của Tôi</h1>
+    <div class="space-y-4">
+      {% for order in orders %}
+      <div class="border rounded-md p-4">
+        <div class="flex justify-between items-center border-b pb-2 mb-3 text-xs">
+          <span class="font-bold">Đơn hàng #{{ order.id }} — {{ order.created_at|date:"d/m/Y H:i" }}</span>
+          <span class="px-2.5 py-0.5 rounded bg-orange-100 text-[#ee4d2d] font-bold">{{ order.get_status_display }}</span>
+        </div>
+        {% for it in order.items.all %}
+        <div class="flex justify-between text-sm py-1">
+          <span>{{ it.product.name }} (×{{ it.quantity }})</span>
+          <span>{{ it.subtotal|vnd }}</span>
+        </div>
+        {% endfor %}
+        <div class="border-t pt-2 mt-2 text-right text-sm">
+          Thành tiền: <strong class="text-[#ee4d2d] text-base">{{ order.total_amount|vnd }}</strong>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-sm text-gray-500">Bạn chưa có đơn hàng nào.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
